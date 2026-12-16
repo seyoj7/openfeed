@@ -1,0 +1,11 @@
+from pathlib import Path
+
+# Directory paths
+BASE_DIR = Path(__file__).resolve().parent
+STORAGE_DIR = BASE_DIR / "storage"
+SESSION_DIR = STORAGE_DIR / "sessions"
+DATABASE_PATH = STORAGE_DIR / "openfeed.db"
+
+# Browser configuration
+HEADLESS = False
+BROWSER_TIMEOUT = 10_000
