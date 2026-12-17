@@ -1,3 +1,4 @@
+import asyncio
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 from services.browser import BrowserManager
 from services.auth import SessionManager
@@ -32,9 +33,8 @@ class X:
             )
             print("Waiting for login...")
 
-            while True:
-                if await self.is_logged_in(context, page):
-                    break
+            while not await self.is_logged_in(context, page):
+                await asyncio.sleep(1)
             print("Login detected")
 
             await self.session.save(self.platform, context)
@@ -44,18 +44,25 @@ class X:
             await context.close()
 
     async def is_logged_in(self, context, page=None):
+        cookies = await context.cookies("https://x.com/")
+        if not any(cookie["name"] == "auth_token" and cookie["value"] for cookie in cookies):
+            return False
+
         own_page = page is None
         if own_page:
             page = await context.new_page()
         try:
             if own_page:
                 await page.goto("https://x.com/home", wait_until="domcontentloaded")
-            await page.locator('[data-testid="SideNav_AccountSwitcher_Button"]').wait_for(
-                state="attached", timeout=5000 if own_page else 1000
-            )
+            await page.locator(
+                '[data-testid="SideNav_AccountSwitcher_Button"]'
+            ).wait_for(state="attached", timeout=5000 if own_page else 1000)
             return True
         except PlaywrightTimeoutError:
-            return False
+            return (
+                page.url.split("?", 1)[0].rstrip("/") == "https://x.com/home"
+                and not await page.locator('input[autocomplete="username"]').count()
+            )
         finally:
             if own_page:
                 await page.close()

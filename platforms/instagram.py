@@ -44,7 +44,9 @@ class Instagram:
             page = await context.new_page()
         try:
             if own_page:
-                await page.goto("https://www.instagram.com/", wait_until="domcontentloaded")
+                await page.goto(
+                    "https://www.instagram.com/", wait_until="domcontentloaded"
+                )
             await page.locator('a[href^="/direct/inbox/"]').first.wait_for(
                 state="attached", timeout=5000 if own_page else 1000
             )
