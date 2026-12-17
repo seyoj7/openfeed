@@ -1,4 +1,4 @@
-import asyncio
+from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 from services.browser import BrowserManager
 from services.auth import SessionManager
 
@@ -10,12 +10,17 @@ class Instagram:
         self.platform = "instagram"
 
     async def login(self):
-        context = await self.browser.new_context(self.session.load(self.platform))
+        saved_state = self.session.load(self.platform)
+        context = await self.browser.new_context(saved_state)
 
         try:
-            if await self.is_logged_in(context):
+            if saved_state and await self.is_logged_in(context):
                 print("Already logged in")
                 return
+            if saved_state:
+                self.session.delete(self.platform)
+                await context.clear_cookies()
+                print("Saved session expired; please log in again")
 
             page = await context.new_page()
             print("Page created")
@@ -23,26 +28,36 @@ class Instagram:
             await page.goto("https://www.instagram.com/")
             print("Waiting for login...")
 
-            while not await self.is_logged_in(context):
-                await asyncio.sleep(1)
+            while True:
+                if await self.is_logged_in(context, page):
+                    break
             print("Login detected")
 
-            if await self.is_logged_in(context):
-                await self.session.save(self.platform, context)
-                print("Session saved")
-            else:
-                print("Login failed")
+            await self.session.save(self.platform, context)
+            print("Session saved")
         finally:
             await context.close()
 
-    async def is_logged_in(self, context):
-        cookies = await context.cookies("https://www.instagram.com/")
-        return any(
-            cookie["name"] == "sessionid" and cookie["value"] for cookie in cookies
-        )
+    async def is_logged_in(self, context, page=None):
+        own_page = page is None
+        if own_page:
+            page = await context.new_page()
+        try:
+            if own_page:
+                await page.goto("https://www.instagram.com/", wait_until="domcontentloaded")
+            await page.locator('a[href^="/direct/inbox/"]').first.wait_for(
+                state="attached", timeout=5000 if own_page else 1000
+            )
+            return True
+        except PlaywrightTimeoutError:
+            return False
+        finally:
+            if own_page:
+                await page.close()
 
     def logout(self):
         self.session.delete(self.platform)
 
     async def close(self):
         await self.browser.close()
+        self.session.close()

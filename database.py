@@ -16,7 +16,7 @@ class Database:
                 storage_state TEXT NOT NULL,
                 updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
             )
-        """)
+            """)
         self.connection.commit()
 
     def close(self):

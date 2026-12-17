@@ -16,7 +16,6 @@ class BrowserManager:
                 headless=HEADLESS, i_know_what_im_doing=True, window=(1280, 720)
             )
             self.browser = cast(Browser, await self.camoufox.__aenter__())
-
         return self.browser
 
     async def new_context(self, storage_state=None):
