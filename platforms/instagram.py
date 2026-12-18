@@ -98,7 +98,8 @@ class Instagram:
                         except PlaywrightTimeoutError:
                             pass
 
-                    post = await page.evaluate("""(shortcode) => {
+                    post = await page.evaluate(
+                        """(shortcode) => {
                         const findMedia = (value) => {
                             if (!value || typeof value !== 'object') return null;
                             if (value.code === shortcode && value.user) return value;
@@ -152,7 +153,9 @@ class Instagram:
                                 : article?.querySelector('time[datetime]')?.dateTime
                                 || meta('article:published_time') || null
                         };
-                    }""", path[1])
+                    }""",
+                        path[1],
+                    )
                     if not any(post.values()):
                         raise RuntimeError(
                             "Instagram post data was not found on the page"

@@ -10,7 +10,7 @@ from platforms.x import X
 async def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("platform", choices=["instagram", "x"])
-    parser.add_argument("url", nargs="?", help="Instagram post or Reel URL")
+    parser.add_argument("url", nargs="?", help="Instagram post/Reel or X post URL")
     args = parser.parse_args()
 
     platforms = {"instagram": Instagram, "x": X}
@@ -18,7 +18,7 @@ async def main():
     platform = platforms[args.platform]()
 
     try:
-        if args.platform == "instagram" and args.url:
+        if args.url:
             post = await platform.fetch(args.url)
             if isinstance(sys.stdout, io.TextIOWrapper):
                 sys.stdout.reconfigure(encoding="utf-8")
